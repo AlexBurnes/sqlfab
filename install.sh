@@ -2,8 +2,8 @@
 
 set -euo pipefail
 
-REPO="guverz/migration-go"
-BINARY="migration-go"
+REPO="AlexBurnes/sqlfab"
+BINARY="sqlfab"
 
 VERSION=$(curl -fsSL \
   "https://api.github.com/repos/${REPO}/releases/latest" |
@@ -27,7 +27,7 @@ case "$ARCH" in
     ;;
 esac
 
-FILE="migration-go_${VERSION#v}_${OS}_${ARCH}.zip"
+FILE="${BINARY}_${VERSION#v}_${OS}_${ARCH}.zip"
 
 URL="https://github.com/${REPO}/releases/download/${VERSION}/${FILE}"
 
@@ -59,8 +59,8 @@ cd "$TMP"
 
 unzip "$FILE"
 
-chmod +x migration-go
+chmod +x "$BINARY"
 
-sudo mv migration-go /usr/local/bin/
+sudo mv "$BINARY" /usr/local/bin/
 
-echo "Installed migration-go"
+echo "Installed $BINARY"

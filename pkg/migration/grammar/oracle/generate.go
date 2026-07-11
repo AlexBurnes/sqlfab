@@ -11,8 +11,10 @@
 package oracle
 
 // Regenerate after any change to the .g4 files or after bumping the ANTLR
-// jar version below. Requires Java. If your antlr-*-complete.jar lives
-// somewhere other than the Maven-local path below, run the command by hand
-// with your own -jar path instead of `go generate`.
+// jar version in generate.sh. Requires Java. Jar path is $ANTLR_JAR if set
+// (CI: a freshly-downloaded jar, see .gitlab-ci.yml), otherwise falls back
+// to the Maven-local dev path - matches how svc-dbi's ClickHouse driver
+// resolves antlr4/openjdk as Conan deps instead of a hardcoded path, just
+// without Conan since this is a pure Go module.
 //
-//go:generate java -jar /home/burnes/.m2/repository/org/antlr/antlr4/4.13.2/antlr4-4.13.2-complete.jar -Dlanguage=Go -visitor -package oracle -o . PlSqlLexer.g4 PlSqlParser.g4
+//go:generate sh generate.sh

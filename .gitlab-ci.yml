@@ -1,0 +1,81 @@
+stages:
+  - build
+  - test
+  - release
+
+sast:
+  stage: test
+
+include:
+  - template: Security/SAST.gitlab-ci.yml
+
+variables:
+  GOPATH: "$CI_PROJECT_DIR/.go"
+  GOMODCACHE: "$CI_PROJECT_DIR/.go/pkg/mod"
+  GOCACHE: "$CI_PROJECT_DIR/.go/build-cache"
+  ANTLR_VERSION: "4.13.2"
+  ANTLR_JAR: "$CI_PROJECT_DIR/.go/antlr-${ANTLR_VERSION}-complete.jar"
+
+.go_base:
+  image: golang:1.25-bookworm
+  cache:
+    key: "go-$CI_COMMIT_REF_SLUG"
+    paths:
+      - .go/pkg/mod/
+      - .go/build-cache/
+      - .go/antlr-${ANTLR_VERSION}-complete.jar
+  before_script:
+    - export PATH="$GOPATH/bin:$PATH"
+    - apt-get update -qq && apt-get install -y -qq default-jre-headless
+    - test -f "$ANTLR_JAR" || curl -fsSL -o "$ANTLR_JAR" "https://repo1.maven.org/maven2/org/antlr/antlr4/${ANTLR_VERSION}/antlr4-${ANTLR_VERSION}-complete.jar"
+    - go mod download
+    - go generate ./...
+
+build:
+  extends: .go_base
+  stage: build
+  script:
+    - VERSION=$(cat VERSION 2>/dev/null || echo "0.0.0-dev")
+    - CGO_ENABLED=0 go build -ldflags="-X github.com/AlexBurnes/sqlfab/cmd.version=${VERSION} -s -w -extldflags '-static'" -o bin/sqlfab .
+    - bin/sqlfab --version
+  artifacts:
+    paths:
+      - bin/sqlfab
+    expire_in: 1 hour
+
+test:unit:
+  extends: .go_base
+  stage: test
+  script:
+    - go install gotest.tools/gotestsum@latest
+    - gotestsum --junitfile report.xml --format standard-verbose -- ./... -race -short
+  artifacts:
+    reports:
+      junit: report.xml
+    when: always
+    expire_in: 1 week
+
+release:
+  extends: .go_base
+  stage: release
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+/'
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq default-jre-headless zip git
+    - export PATH="$GOPATH/bin:$PATH"
+    - test -f "$ANTLR_JAR" || curl -fsSL -o "$ANTLR_JAR" "https://repo1.maven.org/maven2/org/antlr/antlr4/${ANTLR_VERSION}/antlr4-${ANTLR_VERSION}-complete.jar"
+    - go install github.com/goreleaser/goreleaser/v2@latest
+    - go mod download
+    - go generate ./...
+  variables:
+    CI_DEBUG_TRACE: "true"
+    # GITLAB_TOKEN must be a PAT with api scope set in project CI/CD variables
+    GITLAB_TOKEN: $GITLAB_RELEASE_TOKEN
+    # Use /root/go so Go cache stays outside the project dir - goreleaser fails if repo is dirty
+    GOPATH: /root/go
+    GOMODCACHE: /root/go/pkg/mod
+    GOCACHE: /root/.cache/go-build
+    # Full clone required - goreleaser reads full git history for changelog
+    GIT_DEPTH: "0"
+  script:
+    - goreleaser release --clean --config .goreleaser-gitlab.yml

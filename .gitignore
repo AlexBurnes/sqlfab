@@ -6,6 +6,9 @@ exs.md
 # Added by goreleaser init:
 dist/
 lint-output.txt
+installers-gitlab/
+bin/
+.go/
 
 # ANTLR-generated parser code (see pkg/migration/grammar/*/generate.go) -
 # regenerated with `go generate ./...`, not checked in: huge (10k+ LOC per

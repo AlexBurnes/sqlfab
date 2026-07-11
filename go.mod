@@ -4,14 +4,12 @@ go 1.25.0
 
 require (
 	github.com/AlexBurnes/version-go v1.6.1
+	github.com/antlr4-go/antlr/v4 v4.13.1
+	github.com/sijms/go-ora/v2 v2.9.0
 	github.com/spf13/cobra v1.10.2
 )
 
-require (
-	github.com/antlr4-go/antlr/v4 v4.13.1 // indirect
-	github.com/sijms/go-ora/v2 v2.9.0 // indirect
-	golang.org/x/exp v0.0.0-20240506185415-9bf2ced13842 // indirect
-)
+require golang.org/x/exp v0.0.0-20240506185415-9bf2ced13842 // indirect
 
 require (
 	github.com/davecgh/go-spew v1.1.1 // indirect

@@ -1,6 +1,6 @@
 version: 2
 
-project_name: migration-go
+project_name: sqlfab
 
 before:
   hooks:
@@ -8,9 +8,9 @@ before:
     - go test ./...
 
 builds:
-  - id: migration-go
+  - id: sqlfab
 
-    binary: migration-go
+    binary: sqlfab
 
     main: .
 
@@ -28,7 +28,7 @@ builds:
 
     ldflags:
       - -s -w
-      - -X github.com/guverz/migration-go/cmd.version={{ .Version }}
+      - -X github.com/AlexBurnes/sqlfab/cmd.version={{ .Version }}
 
 archives:
   - id: default
@@ -49,23 +49,23 @@ changelog:
 
 release:
   github:
-    owner: guverz
-    name: migration-go
+    owner: AlexBurnes
+    name: sqlfab
 
 scoops:
-  - name: migration-go
+  - name: sqlfab
 
     repository:
-      owner: guverz
+      owner: AlexBurnes
       name: scoop-bucket
       branch: main
     directory: packaging/windows/scoop-bucket
-    homepage: "https://github.com/guverz/migration-go"
-    description: "CLI for managing database migration files across a Git repository and its Git submodules"
-    license: MIT
+    homepage: "https://github.com/AlexBurnes/sqlfab"
+    description: "Multi-engine migration and baseline toolkit for SQL databases"
+    license: Apache-2.0
 
     commit_author:
       name: goreleaserbot
       email: bot@goreleaser.com
 
-    commit_msg_template: "chore(scoop): update migration-go to {{ .Tag }}"
+    commit_msg_template: "chore(scoop): update sqlfab to {{ .Tag }}"

@@ -1,0 +1,49 @@
+version: 2
+
+project_name: sqlfab
+
+gitlab_urls:
+  api: https://gitsrv.svyazcom.ru/api/v4
+  download: https://gitsrv.svyazcom.ru
+  skip_tls_verify: false
+
+before:
+  hooks:
+    - go mod tidy
+    - bash -lc './buildtools/create-gitlab-installers.sh {{ .Tag }}'
+
+builds:
+  - id: sqlfab
+    main: .
+    binary: sqlfab
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    env:
+      - CGO_ENABLED=0
+    ldflags:
+      - -s -w
+      - -X github.com/AlexBurnes/sqlfab/cmd.version={{ .Version }}
+      - -extldflags "-static"
+
+archives:
+  - id: default
+    ids: [sqlfab]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: "{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - README.md
+      - src: "install.sh"
+        dst: "install.sh"
+
+checksum:
+  name_template: "checksums.txt"
+
+release:
+  prerelease: auto
+  draft: false
+  extra_files:
+    - glob: "installers-gitlab/sqlfab-linux-*-install.sh"
+    - glob: "installers-gitlab/sqlfab-darwin-*-install.sh"

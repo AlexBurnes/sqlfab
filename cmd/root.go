@@ -14,9 +14,9 @@ var (
 
 var (
 	rootCmd = &cobra.Command{
-		Use:          "migration",
-		Short:        "migration cli info short",
-		Long:         `migration cli info long`,
+		Use:          "sqlfab",
+		Short:        "Multi-engine migration and baseline toolkit for SQL databases",
+		Long:         `Multi-engine migration and baseline toolkit for SQL databases`,
 		Version:      version,
 		SilenceUsage: true,
 	}
@@ -30,8 +30,8 @@ func init() {
 	cobra.OnInitialize(migration.InitConfig, migration.LoadConfigToConstants)
 
 	rootCmd.SetHelpFunc(func(cmd *cobra.Command, args []string) {
-		fmt.Println(`migration helper to create migrations scripts
-usage: migration [-h|--help] [-V|--version] add
+		fmt.Println(`sqlfab - multi-engine migration and baseline toolkit for SQL databases
+usage: sqlfab [-h|--help] [-V|--version] add
 options:
 	-h|--help	print this help and exit
 	-V|--version	print cli version and exit
