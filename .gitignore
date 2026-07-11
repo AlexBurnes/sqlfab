@@ -1,0 +1,17 @@
+/migrations
+/test
+migration.template.sql
+/temp
+exs.md
+# Added by goreleaser init:
+dist/
+lint-output.txt
+
+# ANTLR-generated parser code (see pkg/migration/grammar/*/generate.go) -
+# regenerated with `go generate ./...`, not checked in: huge (10k+ LOC per
+# grammar) and derived from the vendored .g4 sources.
+pkg/migration/grammar/*/*.go
+!pkg/migration/grammar/*/generate.go
+!pkg/migration/grammar/*/*_base.go
+pkg/migration/grammar/*/*.tokens
+pkg/migration/grammar/*/*.interp

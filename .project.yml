@@ -1,0 +1,34 @@
+project:
+  name: "sqlfab"
+  modules: ["sqlfab"]
+  bin: "bin"
+
+stages:
+  build:
+    steps:
+      - action: go-generate
+      - action: go-build
+        require: [go-generate]
+
+  test:
+    steps:
+      - action: go-generate
+      - action: go-test
+        require: [go-generate]
+
+  lint:
+    steps:
+      - action: go-lint
+
+actions:
+  - name: go-generate
+    run: go generate ./...
+
+  - name: go-build
+    run: go build ./...
+
+  - name: go-test
+    run: go test ./... -v
+
+  - name: go-lint
+    run: golangci-lint run ./...

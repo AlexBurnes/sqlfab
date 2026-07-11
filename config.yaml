@@ -1,0 +1,11 @@
+help:
+  include: true
+
+directories:
+  mini_help: "migration.template.sql"
+  migrations: "./test/migrations"
+  # Path to the real roam-support connections config (Svyazcom config
+  # format: curly-brace blocks, not YAML - see etc/db.conf in
+  # roam-support). "connect name;" directives inside migration files are
+  # checked against this file's "sources { name { engine = ... } }" block.
+  db_conf: "/opt/svyazcom/etc/db.conf"

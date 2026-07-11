@@ -1,0 +1,19 @@
+version: "2"
+
+linters:
+  enable:
+    - errcheck
+    - govet
+    - staticcheck
+    - revive
+    - gocyclo
+    - gocritic
+    - exhaustive
+  settings:
+    gocyclo:
+      min-complexity: 15
+  exclusions:
+    paths:
+      # vendored ANTLR grammar (generated + hand-authored base classes from
+      # antlr/grammars-v4) - not our code, not worth linting to our rules.
+      - pkg/migration/grammar/oracle/.*
