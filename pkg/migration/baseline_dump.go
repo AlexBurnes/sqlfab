@@ -440,7 +440,47 @@ func queryOracleDependencies(ctx context.Context, db *sql.DB, owner string) ([]D
 			Parent: ObjectRef{Owner: po, Type: normalizeType(pt), Name: pn},
 		})
 	}
-	return edges, constrows.Err()
+	if err := constrows.Err(); err != nil {
+		return nil, err
+	}
+
+	fkEdges, err := queryForeignKeyOwnTableEdges(ctx, db, owner)
+	if err != nil {
+		return nil, err
+	}
+	return append(edges, fkEdges...), nil
+}
+
+// queryForeignKeyOwnTableEdges returns, for every REF_CONSTRAINT (foreign
+// key) in owner's schema, an edge to its OWN table - not just the
+// referenced constraint queryOracleDependencies' main query already
+// captures. Confirmed live 2026-07-11: PART$VIEWS$FK ended up clustered
+// with PART$VIEW (the referenced table) instead of PART$VIEWS (its own
+// table) because this edge was missing entirely, and build failed with
+// ORA-00942 ("PART$VIEWS does not exist") since nothing enforced PART$VIEWS
+// being created first.
+func queryForeignKeyOwnTableEdges(ctx context.Context, db *sql.DB, owner string) ([]DependencyEdge, error) {
+	var edges []DependencyEdge
+	rows, err := db.QueryContext(ctx, `
+		SELECT c.owner, c.constraint_name, c.owner, c.table_name
+		FROM all_constraints c
+		WHERE c.owner = :1 AND c.constraint_type = 'R'
+	`, owner)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var co, cn, to, tn string
+		if err := rows.Scan(&co, &cn, &to, &tn); err != nil {
+			return nil, err
+		}
+		edges = append(edges, DependencyEdge{
+			Child:  ObjectRef{Owner: co, Type: "REF_CONSTRAINT", Name: cn},
+			Parent: ObjectRef{Owner: to, Type: "TABLE", Name: tn},
+		})
+	}
+	return edges, rows.Err()
 }
 
 func getOracleDDL(ctx context.Context, db *sql.DB, obj ObjectRef) (string, error) {

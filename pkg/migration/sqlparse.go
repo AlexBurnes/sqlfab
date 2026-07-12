@@ -54,13 +54,22 @@ var connectPattern = regexp.MustCompile(`(?i)^[ \t]*connect[ \t]+([^\s;]+)`)
 var directivePattern = regexp.MustCompile(`(?i)^[ \t]*(whenever|print|set)\b`)
 
 // createBlockPattern matches a "create [or replace [<modifiers>]]
-// trigger|function|procedure|package" phrase, which opens a PL/SQL block
-// whose ';' terminators must not split the statement. Up to 4 extra words
-// are tolerated between "create" and the object-type keyword to cover
-// Oracle's CREATE modifiers (or replace, editionable, noneditionable,
-// force, noforce, and combinations of those) without enumerating them all.
-// the statement (mirrors roam-sql.pl's phrase check in prepare()).
-var createBlockPattern = regexp.MustCompile(`^create(?:\s+\S+){0,4}?\s+(?:trigger|function|procedure|package)\b`)
+// trigger|function|procedure|package|type" phrase, which opens a PL/SQL
+// block whose ';' terminators must not split the statement. Up to 4 extra
+// words are tolerated between "create" and the object-type keyword to
+// cover Oracle's CREATE modifiers (or replace, editionable,
+// noneditionable, force, noforce, and combinations of those) without
+// enumerating them all.
+//
+// "type" (matching both "type" specs and "type body") was missing until
+// found live 2026-07-11: a TYPE BODY's member procedures/functions
+// commonly declare a local variable before their own "begin" (e.g.
+// "final member procedure p(...) is\n  v json_element_t;\nbegin..."), and
+// without "type" here that variable declaration's ';' - reached before
+// this pattern ever set inBlock true, since CREATE...TYPE BODY itself
+// never matched - split the statement mid-header, corrupting everything
+// from the first "begin" onward.
+var createBlockPattern = regexp.MustCompile(`^create(?:\s+\S+){0,4}?\s+(?:trigger|function|procedure|package|type)\b`)
 
 // ParseStatements splits raw migration file content into statements. It
 // mirrors the tokenizing rules used by roam-sql.pl's prepare(): quoted

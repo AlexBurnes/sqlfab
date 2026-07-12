@@ -15,23 +15,28 @@ var (
 	MiniHelpDir  string
 	MigrationDir string
 	IncludeHelp  bool
-	DBConfFile   string
+	SourcesFile  string
+	BaselineDir  string
+	TNSNamesFile string
 	Sources      map[string]SourceConfig
 )
 
-// SourceConfig is one named entry under the "sources" config key. It is
-// what a "connect name;" directive inside a migration file resolves
-// against: Engine determines which stage-2 ANTLR grammar checks the SQL
-// syntax of statements sent to that connection, and Base/User/Pswd are
-// the connection parameters needed to actually open it (stage 3, apply).
+// SourceConfig is one named entry in sqlfab's own sources file (see
+// LoadSourcesYAML). It is what a "connect name;" directive inside a
+// migration file resolves against: Engine determines which stage-2 ANTLR
+// grammar checks the SQL syntax of statements sent to that connection,
+// Base/User/Pswd are the connection parameters needed to actually open it
+// (stage 3, apply), and Baseline configures `sqlfab baseline dump`/`build`
+// for this source.
 //
 // For Oracle, Base is a tnsnames.ora alias (e.g. "SK"), not a host:port -
 // see ResolveTNSAlias in tnsnames.go.
 type SourceConfig struct {
-	Engine string
-	Base   string
-	User   string
-	Pswd   string
+	Engine   string
+	Base     string
+	User     string
+	Pswd     string
+	Baseline BaselineConfig
 }
 
 func InitConfig() {
@@ -63,22 +68,24 @@ func setDefaults() {
 	viper.SetDefault("help.include", true)
 	viper.SetDefault("directories.mini_help", "migration.template.sql")
 	viper.SetDefault("directories.migrations", "./migrations")
-	viper.SetDefault("directories.db_conf", "/opt/svyazcom/etc/db.conf")
+	viper.SetDefault("directories.sources", "./sources.yaml")
+	viper.SetDefault("directories.baseline", "./baseline")
+	viper.SetDefault("directories.tnsnames", os.Getenv("TNS_ADMIN")+"/tnsnames.ora")
 }
 
 func LoadConfigToConstants() {
 	MiniHelpDir = viper.GetString("directories.mini_help")
 	MigrationDir = viper.GetString("directories.migrations")
 	IncludeHelp = viper.GetBool("help.include")
-	DBConfFile = viper.GetString("directories.db_conf")
+	SourcesFile = viper.GetString("directories.sources")
+	BaselineDir = viper.GetString("directories.baseline")
+	TNSNamesFile = viper.GetString("directories.tnsnames")
 
-	// Sources ("connect name;" -> engine) come from the real roam-support
-	// db.conf (Svyazcom config format, not YAML) - the same file
-	// roam-sql.pl resolves connections against at runtime. See
-	// svyazcomconfig.go.
-	sources, err := LoadSourcesConfig(DBConfFile)
+	// Sources ("connect name;" -> engine, plus per-source baseline
+	// settings) come from sqlfab's own sources file - see sources_yaml.go.
+	sources, err := LoadSourcesYAML(SourcesFile)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "WARNING: failed to load sources from", DBConfFile, ":", err)
+		fmt.Fprintln(os.Stderr, "WARNING: failed to load sources from", SourcesFile, ":", err)
 		sources = make(map[string]SourceConfig)
 	}
 	Sources = sources

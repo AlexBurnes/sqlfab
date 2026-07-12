@@ -4,8 +4,15 @@ help:
 directories:
   mini_help: "migration.template.sql"
   migrations: "./test/migrations"
-  # Path to the real roam-support connections config (Svyazcom config
-  # format: curly-brace blocks, not YAML - see etc/db.conf in
-  # roam-support). "connect name;" directives inside migration files are
-  # checked against this file's "sources { name { engine = ... } }" block.
-  db_conf: "/opt/svyazcom/etc/db.conf"
+  # Path to sqlfab's own sources file (see pkg/migration/sources_yaml.go).
+  # "connect name;" directives inside migration files are checked against
+  # this file's "sources:" block; sqlfab baseline dump/build also read
+  # each source's own "baseline:" settings from here.
+  sources: "./sources.yaml"
+  # Output root for `sqlfab baseline dump`/`build` - each source gets its
+  # own <baseline>/<name>/ subdirectory.
+  baseline: "./baseline"
+  # tnsnames.ora path, for resolving an Oracle source's Base alias to a
+  # real host/port/service (see ResolveTNSAlias). Defaults to
+  # $TNS_ADMIN/tnsnames.ora if TNS_ADMIN is set.
+  tnsnames: ""

@@ -1,0 +1,25 @@
+# sqlfab's own sources file - copy to sources.yaml (gitignored, holds real
+# credentials) and fill in real values. Replaces roam-support's db.conf:
+# "connect name;" directives inside migration files are checked against
+# the names below, and `sqlfab baseline dump`/`build` read each source's
+# own "baseline:" settings.
+sources:
+  # Key is the connection name used in "connect <name>;" directives and
+  # sqlfab baseline --connect <name>.
+  svcclr:
+    engine: oracle
+    # Oracle: a tnsnames.ora alias (see ResolveTNSAlias), not host:port.
+    base: SK
+    user: svcclr
+    pswd: "changeme"
+    baseline:
+      # "type:name" glob patterns (see ObjectFilterPattern), applied on
+      # top of the built-in defaults (Oracle shadow objects are always
+      # excluded regardless of this list).
+      exclude:
+        - "TYPE:SYS_PLSQL_*"
+      # Reference/lookup tables to export as data (INSERT statements with
+      # preserved IDs, plus a sequence-catchup step) alongside the DDL.
+      dictionaries:
+        - dic_list
+        - dic_term

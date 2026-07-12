@@ -121,6 +121,32 @@ func TestParseStatements_PlSqlBlockPackageBody(t *testing.T) {
 	}
 }
 
+// Regression test: found live 2026-07-11 dumping a real TYPE BODY
+// (JSON$B$V1_3_0) - "type"/"type body" was missing from createBlockPattern,
+// so CREATE...TYPE BODY never set inBlock, and the first member
+// procedure's own local variable declaration (";" before its "begin") split
+// the statement mid-header, corrupting the rest of the file.
+func TestParseStatements_PlSqlBlockTypeBodyWithMemberLocalVarBeforeBegin(t *testing.T) {
+	src := "create or replace editionable type body x is\n" +
+		"  final member procedure p(v in clob) is\n" +
+		"    local_var some_type;\n" +
+		"  begin\n" +
+		"    null;\n" +
+		"  end;\n" +
+		"  final member procedure q is\n" +
+		"  begin\n" +
+		"    null;\n" +
+		"  end;\n" +
+		"end;\n/\n"
+	stmts := ParseStatements(src)
+	if len(stmts) != 1 {
+		t.Fatalf("expected 1 statement (type body is one PL/SQL block), got %d: %+v", len(stmts), stmts)
+	}
+	if !strings.Contains(stmts[0].Text, "local_var") || !strings.Contains(stmts[0].Text, "final member procedure q") {
+		t.Errorf("type body content lost: %q", stmts[0].Text)
+	}
+}
+
 // Regression test: found alongside the package-spec bug above. "whenever
 // error ... continue|break;" is roam-sql's own control directive (see
 // roam-sql.pl help()), not SQL - it must never reach an engine's grammar.

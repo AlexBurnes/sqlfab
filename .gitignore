@@ -3,6 +3,8 @@
 migration.template.sql
 /temp
 exs.md
+# Real per-deployment DB credentials - never commit. See sources.yaml.example.
+/sources.yaml
 # Added by goreleaser init:
 dist/
 lint-output.txt

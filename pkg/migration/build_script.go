@@ -242,6 +242,12 @@ func writeBuildSQL(buildDir string, includes []string, owner string) error {
 	// SYS.-qualified: confirmed live (2026-07-10) that UTL_RECOMP has no
 	// PUBLIC synonym on a stock Oracle Free install, so an unqualified
 	// call fails PLS-00201 even with EXECUTE granted directly.
-	fmt.Fprintf(&b, "EXEC SYS.UTL_RECOMP.RECOMP_SERIAL('%s');\n", strings.ToUpper(owner))
+	//
+	// A real PL/SQL block, not SQL*Plus's "EXEC ..." shorthand: EXEC is a
+	// client-side convenience SQL*Plus expands to this same block before
+	// sending it to the server - a plain BEGIN/END works identically via
+	// sqlplus AND via a database/sql ExecContext call (sqlfab's own
+	// baseline build executor has no SQL*Plus client to expand it for us).
+	fmt.Fprintf(&b, "BEGIN\n  SYS.UTL_RECOMP.RECOMP_SERIAL('%s');\nEND;\n/\n", strings.ToUpper(owner))
 	return os.WriteFile(filepath.Join(buildDir, "_build.sql"), []byte(b.String()), 0o644)
 }
