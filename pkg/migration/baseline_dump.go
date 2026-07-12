@@ -147,7 +147,7 @@ func filterObjectsWithDependencies(objects []ObjectRef, edges []DependencyEdge, 
 // params ddlexp sets (PRETTY on, SQLTERMINATOR on, SEGMENT_ATTRIBUTES/
 // STORAGE off, TABLESPACE on) so the output is portable, readable SQL
 // rather than a verbatim dump of this instance's physical storage.
-func DumpBaselineOracle(ctx context.Context, db *sql.DB, owner, outDir string, excludePatterns []string) (order []ObjectRef, warnings []string, err error) {
+func DumpBaselineOracle(ctx context.Context, db *sql.DB, owner, outDir string, excludePatterns []string, platformVersion string) (order []ObjectRef, warnings []string, err error) {
 	if err := setOracleDDLTransformParams(ctx, db); err != nil {
 		return nil, nil, fmt.Errorf("set transform params: %w", err)
 	}
@@ -178,7 +178,7 @@ func DumpBaselineOracle(ctx context.Context, db *sql.DB, owner, outDir string, e
 		}
 	}
 
-	if err := WriteBuildScript(outDir, order, edges, owner); err != nil {
+	if err := WriteBuildScript(outDir, order, edges, owner, platformVersion); err != nil {
 		return order, warnings, fmt.Errorf("write build script: %w", err)
 	}
 

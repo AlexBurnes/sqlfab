@@ -34,7 +34,7 @@ func resolveBaselineTargets(names []string) ([]string, error) {
 // own Baseline.Exclude patterns and Baseline.Dictionaries (reference
 // tables exported as data alongside the DDL) come from its SourceConfig -
 // see sources_yaml.go.
-func BaselineDump(ctx context.Context, names []string, outDir, tnsnamesPath string) error {
+func BaselineDump(ctx context.Context, names []string, outDir, tnsnamesPath, platformVersion string) error {
 	targets, err := resolveBaselineTargets(names)
 	if err != nil {
 		return err
@@ -45,14 +45,14 @@ func BaselineDump(ctx context.Context, names []string, outDir, tnsnamesPath stri
 			fmt.Fprintf(os.Stderr, "skip %q: baseline dump not implemented for engine %q\n", name, source.Engine)
 			continue
 		}
-		if err := dumpOneSource(ctx, name, source, filepath.Join(outDir, name), tnsnamesPath); err != nil {
+		if err := dumpOneSource(ctx, name, source, filepath.Join(outDir, name), tnsnamesPath, platformVersion); err != nil {
 			return fmt.Errorf("source %q: %w", name, err)
 		}
 	}
 	return nil
 }
 
-func dumpOneSource(ctx context.Context, name string, source SourceConfig, sourceOutDir, tnsnamesPath string) error {
+func dumpOneSource(ctx context.Context, name string, source SourceConfig, sourceOutDir, tnsnamesPath, platformVersion string) error {
 	db, err := ConnectOracle(source, tnsnamesPath)
 	if err != nil {
 		return fmt.Errorf("connect: %w", err)
@@ -60,7 +60,7 @@ func dumpOneSource(ctx context.Context, name string, source SourceConfig, source
 	defer func() { _ = db.Close() }()
 
 	owner := strings.ToUpper(source.User)
-	order, warnings, err := DumpBaselineOracle(ctx, db, owner, sourceOutDir, source.Baseline.Exclude)
+	order, warnings, err := DumpBaselineOracle(ctx, db, owner, sourceOutDir, source.Baseline.Exclude, platformVersion)
 	if err != nil {
 		return fmt.Errorf("dump: %w", err)
 	}

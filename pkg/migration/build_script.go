@@ -171,7 +171,7 @@ func baselineFileName(name string) string {
 // left INVALID if unresolved), domain files second (clusters may run in
 // any relative order - no edges cross components by construction), then a
 // final UTL_RECOMP.RECOMP_SERIAL pass to fix anything still INVALID.
-func WriteBuildScript(outDir string, objects []ObjectRef, edges []DependencyEdge, owner string) error {
+func WriteBuildScript(outDir string, objects []ObjectRef, edges []DependencyEdge, owner, platformVersion string) error {
 	code, domain := splitCodeObjects(objects)
 	dEdges := domainEdges(edges)
 
@@ -184,6 +184,16 @@ func WriteBuildScript(outDir string, objects []ObjectRef, edges []DependencyEdge
 	}
 
 	var includes []string
+
+	// First: sqlfab's own tracking tables, seeded with the platform
+	// version this dump was taken at - see migration_tables.go. No
+	// dependency on anything else in the schema, so placement ahead of
+	// everything is safe and keeps tracking available from the very start
+	// of the build.
+	if err := WriteMigrationTablesFile(buildDir, platformVersion); err != nil {
+		return err
+	}
+	includes = append(includes, "migration_tables.sql")
 
 	if len(code) > 0 {
 		sort.Slice(code, func(i, j int) bool {
