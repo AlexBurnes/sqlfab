@@ -52,7 +52,7 @@ create table migration_apply(
     request_index integer not null,
     request_text clob not null,
     applied_dt date default sysdate not null,
-    status clob not null,
+    status varchar2(4000) not null,
     constraint migration_apply_a_file_a_fk foreign key (migration_file_id)
         references migration_file (id)
 );
