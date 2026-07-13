@@ -89,7 +89,8 @@ buildfab action, not new Go orchestration code in sqlfab itself — the
 manual version of this loop (the `oracle-test` container used throughout
 this work) has already validated the mechanics live.
 
-⬜ **Go port of `roam-sql`'s query runner/report generator** — `roam-sql.pl`
+⬜ **Go port of `roam-sql`'s query runner/report generator, proposed name
+`sqlexec`** — `roam-sql.pl`
 (roam-support, now at v0.7.14) grew a `-o|--output-format csv|table|html|json|all`
 and an experimental `-w|--write DIR` mode: runs statements, captures each
 result set + timing, and renders either to stdout or to a self-contained
