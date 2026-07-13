@@ -3,6 +3,7 @@ package migration
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -443,5 +444,35 @@ func TestMissedIncludes(t *testing.T) {
 				t.Errorf("missedIncludes() collected = %v, want %v", collected, tt.wantCollectedCnt)
 			}
 		})
+	}
+}
+
+func TestAppendToFromNumbered_WritesHeaderThenNumberedContent(t *testing.T) {
+	tmpDir := t.TempDir()
+	dstPath := filepath.Join(tmpDir, "new.sql")
+	srcPath := filepath.Join(tmpDir, "src.sql")
+
+	if err := os.WriteFile(dstPath, []byte(""), 0644); err != nil {
+		t.Fatalf("create dst: %v", err)
+	}
+	if err := os.WriteFile(srcPath, []byte("select 1;\nselect 2;\n"), 0644); err != nil {
+		t.Fatalf("create src: %v", err)
+	}
+
+	if err := appendToFromNumbered(dstPath, srcPath, "#migration: header\n"); err != nil {
+		t.Fatalf("appendToFromNumbered: %v", err)
+	}
+
+	got, err := os.ReadFile(dstPath)
+	if err != nil {
+		t.Fatalf("read dst: %v", err)
+	}
+	content := string(got)
+
+	if !strings.HasPrefix(content, "#migration: header\n") {
+		t.Errorf("expected header to be written first, got:\n%s", content)
+	}
+	if !strings.Contains(content, "-- request: 1") || !strings.Contains(content, "-- request: 2") {
+		t.Errorf("expected numbered requests, got:\n%s", content)
 	}
 }

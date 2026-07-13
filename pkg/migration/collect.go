@@ -148,7 +148,7 @@ func missedFiles(missedFiles map[string]migrationInfo, getter versionGetter) (in
 			md5UpDown),
 		))
 
-		if err := appendToFrom(
+		if err := appendToFromNumbered(
 			targetUpPath,
 			upPath,
 			fmt.Sprintf("#migration: %s;%s\n", relativeUpFile, md5UpDown),
@@ -162,7 +162,7 @@ func missedFiles(missedFiles map[string]migrationInfo, getter versionGetter) (in
 			md5UpDown),
 		))
 
-		if err := appendToFrom(
+		if err := appendToFromNumbered(
 			targetDownPath,
 			downPath,
 			fmt.Sprintf("#migration: %s;%s\n", relativeDownFile, md5UpDown),
@@ -317,7 +317,7 @@ func missedPairs(missedPairs map[string]string, moduleMigrations map[string]migr
 			return collectedCnt, fmt.Errorf("error creating file: %w", err)
 		}
 		// maybe migration files should be created using Add function (?)
-		if err := appendToFrom(
+		if err := appendToFromNumbered(
 			missingProjectFile,
 			targetModuleFile,
 			fmt.Sprintf("%s\n%s\n", missedFileInfo, missedFileMeta),
@@ -448,4 +448,42 @@ func appendToFrom(newFilePath, srcFilePath, header string) error {
 	}
 
 	return nil
+}
+
+// appendToFromNumbered is appendToFrom, except srcFilePath's content is
+// rewritten through numberRequestsInContent before being written to
+// newFilePath - a "-- request: N" comment inserted before each statement,
+// so `sqlfab apply` can record migration_apply.request_index precisely
+// instead of treating the whole file as one opaque unit (see
+// apply_command.go). Used only for migration up/down files, not for
+// @-included files (see missedIncludes, which still uses plain
+// appendToFrom - includes aren't independently tracked requests).
+func appendToFromNumbered(newFilePath, srcFilePath, header string) error {
+	if _, err := os.Stat(srcFilePath); err != nil {
+		if os.IsNotExist(err) {
+			return fmt.Errorf("src file does not exist: %s", srcFilePath)
+		}
+		return err
+	}
+
+	content, err := os.ReadFile(srcFilePath)
+	if err != nil {
+		return err
+	}
+
+	newFile, err := os.OpenFile(newFilePath, os.O_APPEND|os.O_WRONLY, 0644)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if closeErr := newFile.Close(); closeErr != nil && err == nil {
+			err = closeErr
+		}
+	}()
+
+	if _, err = newFile.WriteString(header); err != nil {
+		return err
+	}
+	_, err = newFile.WriteString(numberRequestsInContent(string(content)))
+	return err
 }

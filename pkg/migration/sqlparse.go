@@ -41,6 +41,15 @@ type Statement struct {
 	// statement was parsed (empty if no connect directive has been seen
 	// yet in this file). Only meaningful for StatementQuery.
 	Connection string
+	// Terminator is the character that closed this StatementQuery - ";"
+	// for a plain statement, "/" for a PL/SQL block closed by a lone "/"
+	// on its own line (SQL*Plus style). Empty for the other Kinds, and
+	// empty for a StatementQuery that reached EOF without an explicit
+	// terminator (the final flush in run()). Text itself never includes
+	// the terminator - reconstructing a statement's exact original text
+	// (e.g. to insert a comment before it, see collect's request
+	// numbering) needs both.
+	Terminator string
 }
 
 // connectPattern matches the query text of a "connect name;" statement,
@@ -94,14 +103,15 @@ func ParseStatements(content string) []Statement {
 }
 
 type sqlParser struct {
-	src        []rune
-	pos        int
-	stmts      []Statement
-	cur        strings.Builder
-	inBlock    bool   // inside begin/declare/create...trigger|function|procedure|package
-	atLineHead bool   // true if nothing has been written to cur since the last newline
-	phrase     string // tracks "create ..." to detect trigger/function/procedure/package
-	activeConn string // name from the most recent "connect name;" statement
+	src               []rune
+	pos               int
+	stmts             []Statement
+	cur               strings.Builder
+	inBlock           bool   // inside begin/declare/create...trigger|function|procedure|package
+	atLineHead        bool   // true if nothing has been written to cur since the last newline
+	phrase            string // tracks "create ..." to detect trigger/function/procedure/package
+	activeConn        string // name from the most recent "connect name;" statement
+	pendingTerminator string // set by endStatement/endBlock right before flushPending; see Statement.Terminator
 }
 
 func (p *sqlParser) run() []Statement {
@@ -354,6 +364,7 @@ func isBoundary(r rune) bool {
 // and emits the accumulated text as a statement.
 func (p *sqlParser) endBlock() {
 	p.inBlock = false
+	p.pendingTerminator = "/"
 	p.flushPending()
 }
 
@@ -366,12 +377,15 @@ func (p *sqlParser) endStatement() {
 		p.cur.WriteRune(';')
 		return
 	}
+	p.pendingTerminator = ";"
 	p.flushPending()
 }
 
 func (p *sqlParser) flushPending() {
 	text := p.cur.String()
 	p.cur.Reset()
+	terminator := p.pendingTerminator
+	p.pendingTerminator = ""
 	trimmed := strings.TrimSpace(text)
 	if trimmed == "" {
 		return
@@ -389,6 +403,7 @@ func (p *sqlParser) flushPending() {
 		Kind:       StatementQuery,
 		Text:       text,
 		Connection: p.activeConn,
+		Terminator: terminator,
 	})
 }
 

@@ -244,3 +244,86 @@ func TestParseStatements_NoConnectLeavesConnectionEmpty(t *testing.T) {
 		t.Fatalf("expected empty connection with no connect directive, got %+v", stmts)
 	}
 }
+
+func TestParseStatements_TerminatorSemicolonForPlainStatement(t *testing.T) {
+	stmts := ParseStatements("select 1;\nselect 2;\n")
+	if len(stmts) != 2 {
+		t.Fatalf("expected 2 statements, got %d: %+v", len(stmts), stmts)
+	}
+	for i, s := range stmts {
+		if s.Terminator != ";" {
+			t.Errorf("statement %d: expected terminator ';', got %q", i, s.Terminator)
+		}
+	}
+}
+
+func TestParseStatements_TerminatorSlashForPlSqlBlock(t *testing.T) {
+	src := "create or replace procedure p is\nbegin\n  null;\nend;\n/\n"
+	stmts := ParseStatements(src)
+	if len(stmts) != 1 {
+		t.Fatalf("expected 1 statement, got %d: %+v", len(stmts), stmts)
+	}
+	if stmts[0].Terminator != "/" {
+		t.Errorf("expected terminator '/', got %q", stmts[0].Terminator)
+	}
+}
+
+func TestParseStatements_TerminatorEmptyAtEOFWithoutExplicitTerminator(t *testing.T) {
+	stmts := ParseStatements("select 1")
+	if len(stmts) != 1 {
+		t.Fatalf("expected 1 statement, got %d: %+v", len(stmts), stmts)
+	}
+	if stmts[0].Terminator != "" {
+		t.Errorf("expected empty terminator for EOF without explicit terminator, got %q", stmts[0].Terminator)
+	}
+}
+
+// Regression guard: a statement's own terminator must not leak into the
+// next one when they're separated by an "@include" in between.
+func TestParseStatements_TerminatorDoesNotLeakAcrossInclude(t *testing.T) {
+	src := "select 1;\n@other.sql\nselect 2;\n"
+	stmts := ParseStatements(src)
+	var queries []Statement
+	for _, s := range stmts {
+		if s.Kind == StatementQuery {
+			queries = append(queries, s)
+		}
+	}
+	if len(queries) != 2 {
+		t.Fatalf("expected 2 query statements, got %d: %+v", len(queries), stmts)
+	}
+	for i, s := range queries {
+		if s.Terminator != ";" {
+			t.Errorf("query %d: expected terminator ';', got %q", i, s.Terminator)
+		}
+	}
+}
+
+// Round-trip: reconstructing "text + terminator" for every StatementQuery,
+// in order, and re-parsing the result must yield the same statement count
+// and text content as the original - the property collect's request
+// numbering (not yet implemented) will depend on.
+func TestParseStatements_TerminatorRoundTrip(t *testing.T) {
+	src := "select 1;\ncreate or replace procedure p is\nbegin\n  null;\nend;\n/\nselect 2;\n"
+	original := ParseStatements(src)
+
+	var rebuilt strings.Builder
+	for _, s := range original {
+		if s.Kind != StatementQuery {
+			continue
+		}
+		rebuilt.WriteString(s.Text)
+		rebuilt.WriteString(s.Terminator)
+		rebuilt.WriteString("\n")
+	}
+
+	reparsed := ParseStatements(rebuilt.String())
+	if len(reparsed) != len(original) {
+		t.Fatalf("expected %d statements after round-trip, got %d\nrebuilt:\n%s", len(original), len(reparsed), rebuilt.String())
+	}
+	for i := range original {
+		if strings.TrimSpace(reparsed[i].Text) != strings.TrimSpace(original[i].Text) {
+			t.Errorf("statement %d text mismatch after round-trip:\noriginal: %q\nreparsed: %q", i, original[i].Text, reparsed[i].Text)
+		}
+	}
+}
