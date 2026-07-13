@@ -89,6 +89,22 @@ buildfab action, not new Go orchestration code in sqlfab itself — the
 manual version of this loop (the `oracle-test` container used throughout
 this work) has already validated the mechanics live.
 
+⬜ **Go port of `roam-sql`'s query runner/report generator** — `roam-sql.pl`
+(roam-support, now at v0.7.14) grew a `-o|--output-format csv|table|html|json|all`
+and an experimental `-w|--write DIR` mode: runs statements, captures each
+result set + timing, and renders either to stdout or to a self-contained
+static report (`index.html` + `queryN.json` + `statistic.json`, per-query
+tabs with client-side sort/filter/pagination, Bootstrap from a CDN).
+Direction agreed with Alex 2026-07-13: a **separate** utility/subcommand,
+not folded into `apply` (apply only executes DDL and never captures
+results today) — but it reuses sqlfab's existing statement splitter
+(`pkg/migration/sqlparse.go` already handles `connect`/`@include`/
+`whenever`/`print`/`set` and `;`/`/` terminators) rather than re-parsing
+from scratch. The new part is only the executor+formatter: run each
+statement, collect rows/timing, emit csv/table/html/json (and the
+`--write` static-report mode). Not started; no decision yet on whether
+it lives in this repo (new `cmd/`) or a separate module.
+
 ## Housekeeping
 
 🔄 MR #1 `fix/subcommand-help-text` — open, unmerged.
