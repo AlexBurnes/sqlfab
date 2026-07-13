@@ -23,7 +23,7 @@ import (
 // on every real dump/build round-trip (e.g. an Index-Organized Table's
 // primary-key index/constraint is already structurally part of its CREATE
 // TABLE, so the separately-dumped INDEX/CONSTRAINT object for it always
-// duplicates something that already exists - see docs/BASELINE_DESIGN.md).
+// duplicates something that already exists - see docs/baseline_design.md).
 // err is reserved for structural failures (a referenced file can't be
 // read at all - there is no SQL to even attempt in that case).
 func ApplyBaselineFile(ctx context.Context, fsys fs.FS, path string, db sqlExecutor) (warnings []string, err error) {
