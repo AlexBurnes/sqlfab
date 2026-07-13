@@ -35,6 +35,11 @@ func Apply(ctx context.Context, tnsnamesPath string) error {
 		return fmt.Errorf("list migrations: %w", err)
 	}
 
+	project, err := realVersionGetter{}.GetProjectFromGit(".")
+	if err != nil {
+		return fmt.Errorf("get project name: %w", err)
+	}
+
 	files := make([]migrationInfo, 0, len(rslt.ProjectMigrations))
 	for _, info := range rslt.ProjectMigrations {
 		files = append(files, info)
@@ -57,6 +62,23 @@ func Apply(ctx context.Context, tnsnamesPath string) error {
 		if err != nil {
 			return fmt.Errorf("read %s: %w", upPath, err)
 		}
+
+		if targets := ConnectionsUsed(ParseStatements(string(content))); len(targets) > 0 {
+			fv, err := fileVersion(info.Prefix, project)
+			if err != nil {
+				warnCannotDetermineFileVersion(info.UpFileName, err)
+			} else {
+				skip, err := belowBaselineForAllTargets(ctx, dbs, targets, fv)
+				if err != nil {
+					return fmt.Errorf("%s: check baseline version: %w", upPath, err)
+				}
+				if skip {
+					fmt.Printf("skip %s: version %s already covered by baseline\n", info.UpFileName, fv)
+					continue
+				}
+			}
+		}
+
 		if _, err := applyMigrationContent(ctx, fsys, info.Dir, string(content), dbs, info.UpFileName, info.Prefix, ""); err != nil {
 			return fmt.Errorf("%s: %w", upPath, err)
 		}
