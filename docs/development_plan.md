@@ -4,7 +4,8 @@ Status tracker for sqlfab. For what the tool currently does, see
 [tool_overview.md](tool_overview.md). For historical design reasoning
 behind stage 3, see [baseline_design.md](baseline_design.md) (kept as-is,
 not updated in lockstep with this file — treat it as "why", this file as
-"what's done").
+"what's done"). For a dated timeline of individual work sessions, see
+[session_log.md](session_log.md).
 
 Legend: ✅ done · 🔄 in progress · ⬜ planned/open
 
